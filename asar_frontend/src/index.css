@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/* Base styles for a clean, beginner-friendly layout */
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  background-color: #f8fafc;
+  color: #1e293b;
+}
+
+/* Minor helper styling to ensure rc-pagination looks centered and clean */
+.rc-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  margin: 1.5rem 0;
+  list-style: none;
+  padding: 0;
+}
+
+.rc-pagination-item,
+.rc-pagination-prev,
+.rc-pagination-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background-color: #ffffff;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.rc-pagination-item-active {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+.rc-pagination-item-active a {
+  color: #ffffff;
+}
+
+.rc-pagination-disabled button,
+.rc-pagination-disabled a {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Removes the inner box around < and > */
+.rc-pagination-prev button,
+.rc-pagination-next button,
+.rc-pagination-item-link {
+  border: none !important;
+  background: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
