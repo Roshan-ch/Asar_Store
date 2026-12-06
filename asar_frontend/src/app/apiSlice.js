@@ -55,16 +55,14 @@ export const apiSlice = createApi({
         limit = 12,
         q = "",
         category = "all",
-        minPrice = "",
-        maxPrice = "",
+        sort = "",
       } = {}) => {
         const params = new URLSearchParams();
         params.set("page", page);
         params.set("limit", limit);
         if (q) params.set("q", q);
         if (category && category !== "all") params.set("category", category);
-        if (minPrice !== "") params.set("minPrice", minPrice);
-        if (maxPrice !== "") params.set("maxPrice", maxPrice);
+        if (sort) params.set("sort", sort);
         return `/products?${params.toString()}`;
       },
       transformResponse: (response) => ({

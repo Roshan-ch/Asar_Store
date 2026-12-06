@@ -52,14 +52,14 @@ function getUploadedImageUrl(req) {
 // 1. PRODUCT ROUTES (/products)
 // ==========================================
 
-// GET /products - Retrieve all products (with search, category, price range, pagination)
+// GET /products - Retrieve all products (with search, category, sorting, pagination)
 app.get("/products", async (req, res, next) => {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.max(1, parseInt(req.query.limit, 10) || 12);
     const skip = (page - 1) * limit;
 
-    const { q, category, minPrice, maxPrice } = req.query;
+    const { q, category, sort } = req.query;
     const filter = {};
 
     // Search by product name, description, or matching category name
@@ -92,27 +92,25 @@ app.get("/products", async (req, res, next) => {
       filter.category = category;
     }
 
-    // Filter by price range
-    if (minPrice !== undefined && minPrice !== "") {
-      const min = Number(minPrice);
-      if (Number.isNaN(min) || min < 0) {
-        return res.status(400).json({ message: "minPrice must be a valid non-negative number." });
-      }
-      filter.price = { ...filter.price, $gte: min };
-    }
+    // Sort products
+    const SORT_OPTIONS = {
+      newest: { createdAt: -1 },
+      price_asc: { price: 1, createdAt: -1 },
+      price_desc: { price: -1, createdAt: -1 },
+    };
 
-    if (maxPrice !== undefined && maxPrice !== "") {
-      const max = Number(maxPrice);
-      if (Number.isNaN(max) || max < 0) {
-        return res.status(400).json({ message: "maxPrice must be a valid non-negative number." });
+    let sortOrder = SORT_OPTIONS.newest;
+    if (sort) {
+      if (!Object.prototype.hasOwnProperty.call(SORT_OPTIONS, sort)) {
+        return res.status(400).json({ message: "Invalid sort option." });
       }
-      filter.price = { ...filter.price, $lte: max };
+      sortOrder = SORT_OPTIONS[sort];
     }
 
     const [products, total] = await Promise.all([
       Product.find(filter)
         .populate("category")
-        .sort({ createdAt: -1 })
+        .sort(sortOrder)
         .skip(skip)
         .limit(limit),
       Product.countDocuments(filter),

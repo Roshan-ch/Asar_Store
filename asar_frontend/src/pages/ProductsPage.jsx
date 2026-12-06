@@ -25,10 +25,7 @@ export default function ProductsPage() {
   const [searchInput, setSearchInput] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
-  const [minPriceInput, setMinPriceInput] = useState("");
-  const [maxPriceInput, setMaxPriceInput] = useState("");
-  const [debouncedMinPrice, setDebouncedMinPrice] = useState("");
-  const [debouncedMaxPrice, setDebouncedMaxPrice] = useState("");
+  const [sortBy, setSortBy] = useState("");
 
   // Form & Feedback State
   const formSectionRef = useRef(null);
@@ -44,17 +41,15 @@ export default function ProductsPage() {
     }
   }, [isFormOpen, editingProduct]);
 
-  // Debounce search and price inputs by 400ms
+  // Debounce search input by 400ms
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedQuery(searchInput);
-      setDebouncedMinPrice(minPriceInput);
-      setDebouncedMaxPrice(maxPriceInput);
       setPage(1);
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [searchInput, minPriceInput, maxPriceInput]);
+  }, [searchInput]);
 
   // Fetch categories for filtering and product forms
   const { data: categories = [] } = useGetCategoriesQuery();
@@ -71,8 +66,7 @@ export default function ProductsPage() {
     limit: PAGE_SIZE,
     q: debouncedQuery,
     category: selectedCategory,
-    minPrice: debouncedMinPrice,
-    maxPrice: debouncedMaxPrice,
+    sort: sortBy,
   });
 
   const products = productsResult?.products || [];
@@ -82,18 +76,6 @@ export default function ProductsPage() {
   const [deleteProduct] = useDeleteProductMutation();
   const [deleteCategory, { isLoading: isDeletingCategory }] = useDeleteCategoryMutation();
   const [addToCart, { isLoading: isAddingToCart }] = useAddToCartMutation();
-
-  // Clear all active filters
-  const handleClearFilters = () => {
-    setSearchInput("");
-    setDebouncedQuery("");
-    setSelectedCategory("all");
-    setMinPriceInput("");
-    setMaxPriceInput("");
-    setDebouncedMinPrice("");
-    setDebouncedMaxPrice("");
-    setPage(1);
-  };
 
   // Handler to delete the currently selected category (Admin only)
   const handleDeleteCategory = async () => {
@@ -148,9 +130,7 @@ export default function ProductsPage() {
 
   const hasActiveFilters =
     Boolean(searchInput) ||
-    selectedCategory !== "all" ||
-    Boolean(minPriceInput) ||
-    Boolean(maxPriceInput);
+    selectedCategory !== "all";
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
@@ -210,7 +190,7 @@ export default function ProductsPage() {
         )}
       </div>
 
-      {/* Search, Category, and Price Range Filters */}
+      {/* Search, Sorting, and Category Filters */}
       <div className="bg-white p-4 rounded-xl border shadow-sm mb-6 flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between">
         {/* Search input */}
         <div className="relative w-full lg:w-72">
@@ -240,28 +220,24 @@ export default function ProductsPage() {
           )}
         </div>
 
-        {/* Price range filter */}
+        {/* Sorting dropdown */}
         <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-gray-700 whitespace-nowrap">Price:</span>
-          <input
-            type="number"
-            min="0"
-            value={minPriceInput}
-            onChange={(e) => setMinPriceInput(e.target.value)}
-            placeholder="Min"
-            aria-label="Minimum price"
-            className="w-24 px-2.5 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <span className="text-gray-400">-</span>
-          <input
-            type="number"
-            min="0"
-            value={maxPriceInput}
-            onChange={(e) => setMaxPriceInput(e.target.value)}
-            placeholder="Max"
-            aria-label="Maximum price"
-            className="w-24 px-2.5 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+          <label htmlFor="sortFilter" className="text-sm font-medium text-gray-700 whitespace-nowrap">
+            Sorting:
+          </label>
+          <select
+            id="sortFilter"
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value);
+              setPage(1);
+            }}
+            className="w-full sm:w-48 px-3 py-2 text-sm border rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Default (Newest)</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+          </select>
         </div>
 
         {/* Category filter dropdown */}
@@ -297,16 +273,6 @@ export default function ProductsPage() {
               {isDeletingCategory ? "Deleting..." : "Delete Category"}
             </button>
           )}
-
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={handleClearFilters}
-              className="px-3 py-2 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 whitespace-nowrap"
-            >
-              Reset
-            </button>
-          )}
         </div>
       </div>
 
@@ -322,7 +288,7 @@ export default function ProductsPage() {
           <p className="text-gray-500 text-lg mb-2">No products found.</p>
           <p className="text-sm text-gray-400">
             {hasActiveFilters
-              ? "Try adjusting your search, category, or price range filter."
+              ? "Try adjusting your search or category filter."
               : isAdmin
               ? "Click '+ Add Product' above to create your first item!"
               : "Check back later for new products."}
