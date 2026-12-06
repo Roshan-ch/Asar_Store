@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
+import { useSearchParams } from "react-router-dom";
 import Pagination from "@rc-component/pagination";
 import {
   useGetProductsQuery,
@@ -20,12 +21,29 @@ export default function ProductsPage() {
   const { user, isAuthenticated } = useSelector((state) => state.auth);
   const isAdmin = isAuthenticated && user?.role === "admin";
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = searchParams.get("q") || "";
+  const selectedCategory = searchParams.get("category") || "all";
+
   // Search, Filter & Pagination State
   const [page, setPage] = useState(1);
-  const [searchInput, setSearchInput] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
+  const [prevUrlCategory, setPrevUrlCategory] = useState(selectedCategory);
+  const [searchInput, setSearchInput] = useState(urlQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(urlQuery);
   const [sortBy, setSortBy] = useState("");
+
+  if (urlQuery !== prevUrlQuery) {
+    setPrevUrlQuery(urlQuery);
+    setSearchInput(urlQuery);
+    setDebouncedQuery(urlQuery);
+    setPage(1);
+  }
+
+  if (selectedCategory !== prevUrlCategory) {
+    setPrevUrlCategory(selectedCategory);
+    setPage(1);
+  }
 
   // Form & Feedback State
   const formSectionRef = useRef(null);
@@ -87,7 +105,10 @@ export default function ProductsPage() {
       setFeedbackSuccess("");
       try {
         await deleteCategory(selectedCategory).unwrap();
-        setSelectedCategory("all");
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete("category");
+        setSearchParams(nextParams, { replace: true });
+        setPage(1);
         setFeedbackSuccess("Category deleted successfully.");
         setTimeout(() => setFeedbackSuccess(""), 3000);
       } catch (err) {
@@ -211,6 +232,10 @@ export default function ProductsPage() {
               onClick={() => {
                 setSearchInput("");
                 setDebouncedQuery("");
+                setPage(1);
+                const nextParams = new URLSearchParams(searchParams);
+                nextParams.delete("q");
+                setSearchParams(nextParams, { replace: true });
               }}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm font-bold p-1"
               title="Clear search"
@@ -249,8 +274,15 @@ export default function ProductsPage() {
             id="categoryFilter"
             value={selectedCategory}
             onChange={(e) => {
-              setSelectedCategory(e.target.value);
+              const nextCategory = e.target.value;
               setPage(1);
+              const nextParams = new URLSearchParams(searchParams);
+              if (nextCategory && nextCategory !== "all") {
+                nextParams.set("category", nextCategory);
+              } else {
+                nextParams.delete("category");
+              }
+              setSearchParams(nextParams, { replace: true });
             }}
             className="w-full sm:w-44 px-3 py-2 text-sm border rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           >

@@ -8,6 +8,16 @@ body {
   color: #1e293b;
 }
 
+/* Hide scrollbar while keeping horizontal scrolling functional */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* Minor helper styling to ensure rc-pagination looks centered and clean */
 .rc-pagination {
   display: flex;

@@ -12,8 +12,6 @@ export default function ProductForm({ product, onSuccess, onCancel }) {
   const isEditMode = Boolean(product && product._id);
   const [showCategoryForm, setShowCategoryForm] = useState(false);
   const [extraCategory, setExtraCategory] = useState(null);
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState("");
 
   // RTK Query hooks
   const { data: categories = [] } = useGetCategoriesQuery();
@@ -65,22 +63,6 @@ export default function ProductForm({ product, onSuccess, onCancel }) {
     }
   }, [product, reset]);
 
-  // Revoke object URL on unmount to avoid memory leaks
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
-
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0] || null;
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-    }
-    setSelectedFile(file);
-    setPreviewUrl(file ? URL.createObjectURL(file) : "");
-  };
-
   // Handle category creation from the CategoryForm modal
   const handleCategoryCreated = (newCategory) => {
     if (newCategory?._id) {
@@ -96,28 +78,14 @@ export default function ProductForm({ product, onSuccess, onCancel }) {
   // Submission handler for both create and update operations
   const onSubmit = async (data) => {
     try {
-      let payload;
-
-      // Use FormData when an image file is uploaded via Multer, otherwise send JSON
-      if (selectedFile) {
-        const formData = new FormData();
-        formData.append("name", data.name.trim());
-        formData.append("price", Number(data.price));
-        formData.append("stock", Number(data.stock));
-        formData.append("description", data.description.trim());
-        formData.append("category", data.category);
-        formData.append("image", selectedFile);
-        payload = formData;
-      } else {
-        payload = {
-          name: data.name.trim(),
-          price: Number(data.price),
-          stock: Number(data.stock),
-          description: data.description.trim(),
-          category: data.category,
-          image: data.image ? data.image.trim() : "",
-        };
-      }
+      const payload = {
+        name: data.name.trim(),
+        price: Number(data.price),
+        stock: Number(data.stock),
+        description: data.description.trim(),
+        category: data.category,
+        image: data.image ? data.image.trim() : "",
+      };
 
       if (isEditMode) {
         await updateProduct({ id: product._id, data: payload }).unwrap();
@@ -125,8 +93,6 @@ export default function ProductForm({ product, onSuccess, onCancel }) {
         await createProduct(payload).unwrap();
       }
 
-      setSelectedFile(null);
-      setPreviewUrl("");
       reset();
       if (onSuccess) onSuccess();
     } catch (err) {
@@ -301,51 +267,28 @@ export default function ProductForm({ product, onSuccess, onCancel }) {
           )}
         </div>
 
-        {/* Image Upload OR Image URL */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="productImageFile" className="block text-sm font-medium text-gray-700 mb-1">
-              Upload Image File (optional)
-            </label>
-            <input
-              id="productImageFile"
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              className="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border rounded-md p-1"
-            />
-            {previewUrl && (
-              <img
-                src={previewUrl}
-                alt="Preview"
-                className="mt-2 h-16 w-16 object-contain border rounded bg-gray-50 p-1"
-              />
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="productImage" className="block text-sm font-medium text-gray-700 mb-1">
-              Or Image URL (optional)
-            </label>
-            <input
-              id="productImage"
-              type="url"
-              disabled={Boolean(selectedFile)}
-              className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
-              placeholder="https://example.com/shoe.jpg"
-              {...register("image", {
-                pattern: {
-                  value: /^(https?:\/\/.*)?$/,
-                  message: "Enter a valid URL starting with http:// or https://",
-                },
-              })}
-            />
-            {errors.image && (
-              <p role="alert" className="text-xs text-red-600 mt-1">
-                {errors.image.message}
-              </p>
-            )}
-          </div>
+        {/* Image URL */}
+        <div>
+          <label htmlFor="productImage" className="block text-sm font-medium text-gray-700 mb-1">
+            Image URL (optional)
+          </label>
+          <input
+            id="productImage"
+            type="url"
+            className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+            placeholder="https://example.com/shoe.jpg"
+            {...register("image", {
+              pattern: {
+                value: /^(https?:\/\/.*)?$/,
+                message: "Enter a valid URL starting with http:// or https://",
+              },
+            })}
+          />
+          {errors.image && (
+            <p role="alert" className="text-xs text-red-600 mt-1">
+              {errors.image.message}
+            </p>
+          )}
         </div>
 
         {/* Product Description */}

@@ -1,5 +1,4 @@
 require("dotenv").config();
-const path = require("path");
 const express = require("express");
 const mongoose = require("mongoose");
 const bcrypt = require("bcrypt");
@@ -16,7 +15,6 @@ const Order = require("./model/orderModel");
 
 const verifyToken = require("./middleware/verifyToken");
 const isAdmin = require("./middleware/isAdmin");
-const upload = require("./middleware/upload");
 const {
   validateBody,
   productSchema,
@@ -38,15 +36,6 @@ app.use(
     credentials: true,
   })
 );
-
-// Serve uploaded product images statically
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-
-// Helper to build an absolute URL for an uploaded file
-function getUploadedImageUrl(req) {
-  if (!req.file) return "";
-  return `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`;
-}
 
 // ==========================================
 // 1. PRODUCT ROUTES (/products)
@@ -159,11 +148,10 @@ app.post(
   "/products",
   verifyToken,
   isAdmin,
-  upload.single("image"),
   validateBody(productSchema),
   async (req, res, next) => {
     try {
-      const { name, price, description, category, stock } = req.body;
+      const { name, price, description, image, category, stock } = req.body;
 
       // Ensure referenced category exists
       const categoryExists = await Category.exists({ _id: category });
@@ -173,14 +161,11 @@ app.post(
         });
       }
 
-      // Use uploaded file URL if present, otherwise keep provided image URL
-      const imageUrl = req.file ? getUploadedImageUrl(req) : req.body.image || "";
-
       const product = await Product.create({
         name,
         price,
         description,
-        image: imageUrl,
+        image: image || "",
         category,
         stock,
       });
@@ -202,7 +187,6 @@ app.put(
   "/products/:id",
   verifyToken,
   isAdmin,
-  upload.single("image"),
   validateBody(productSchema),
   async (req, res, next) => {
     try {
@@ -214,7 +198,7 @@ app.put(
         });
       }
 
-      const { name, price, description, category, stock } = req.body;
+      const { name, price, description, image, category, stock } = req.body;
 
       const categoryExists = await Category.exists({ _id: category });
       if (!categoryExists) {
@@ -231,10 +215,8 @@ app.put(
         stock,
       };
 
-      if (req.file) {
-        updateFields.image = getUploadedImageUrl(req);
-      } else if (req.body.image !== undefined) {
-        updateFields.image = req.body.image;
+      if (image !== undefined) {
+        updateFields.image = image;
       }
 
       const updatedProduct = await Product.findByIdAndUpdate(id, updateFields, {
@@ -688,12 +670,6 @@ app.get("/orders", verifyToken, async (req, res, next) => {
 
 app.use((error, req, res, next) => {
   console.error(error);
-
-  if (error.name === "MulterError" || (error.message && error.message.includes("image files"))) {
-    return res.status(400).json({
-      message: error.message,
-    });
-  }
 
   if (error.name === "ValidationError") {
     return res.status(400).json({

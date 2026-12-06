@@ -1,11 +1,68 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { clearUser } from "../app/authSlice";
 import { useGetCartQuery, useLogoutMutation } from "../app/apiSlice";
 
+function HeaderSearchForm({ initialQuery }) {
+  const navigate = useNavigate();
+  const [headerSearch, setHeaderSearch] = useState(initialQuery);
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = headerSearch.trim();
+    if (trimmed) {
+      navigate(`/products?q=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate("/products");
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSearchSubmit}
+      className="order-3 sm:order-2 w-full sm:w-auto sm:flex-1 sm:max-w-md relative"
+    >
+      <label htmlFor="header-search" className="sr-only">
+        Search products
+      </label>
+      <input
+        id="header-search"
+        type="text"
+        value={headerSearch}
+        onChange={(e) => setHeaderSearch(e.target.value)}
+        placeholder="Search products..."
+        className="w-full pl-9 pr-3 py-1.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500"
+      />
+      <button
+        type="submit"
+        aria-label="Search"
+        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="w-4 h-4"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+      </button>
+    </form>
+  );
+}
+
 export default function Header({ onOpenCart }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const urlQuery = new URLSearchParams(location.search).get("q") || "";
 
   // Get current user from Redux auth state
   const { user, isAuthenticated } = useSelector((state) => state.auth);
@@ -34,16 +91,33 @@ export default function Header({ onOpenCart }) {
     navigate("/login");
   };
 
+  const navLinkClass = ({ isActive }) =>
+    `px-2.5 py-1.5 text-sm font-medium rounded-md transition ${
+      isActive ? "text-blue-600 bg-blue-50" : "text-gray-700 hover:text-blue-600 hover:bg-gray-50"
+    }`;
+
   return (
     <header className="border-b bg-white shadow-sm sticky top-0 z-20">
-      <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         {/* Brand / Logo */}
-        <Link to="/products" className="text-xl font-bold text-blue-600 tracking-tight">
+        <Link to="/" className="text-xl font-bold text-blue-600 tracking-tight shrink-0">
           ASAR Store
         </Link>
 
+        {/* Search Bar */}
+        <HeaderSearchForm key={urlQuery} initialQuery={urlQuery} />
+
         {/* Right side navigation & user controls */}
-        <div className="flex items-center gap-3">
+        <div className="order-2 sm:order-3 flex items-center gap-2 sm:gap-3 flex-wrap">
+          <nav className="flex items-center gap-1">
+            <NavLink to="/" end className={navLinkClass}>
+              Home
+            </NavLink>
+            <NavLink to="/products" className={navLinkClass}>
+              Products
+            </NavLink>
+          </nav>
+
           {isAuthenticated ? (
             <>
               {/* Admin sees Customer Orders; Customers see My Orders + Cart */}
@@ -77,7 +151,7 @@ export default function Header({ onOpenCart }) {
               )}
 
               {/* User greeting */}
-              <span className="text-sm text-gray-700 hidden sm:inline">
+              <span className="text-sm text-gray-700 hidden lg:inline">
                 Hello, <strong className="font-semibold">{user?.name || "User"}</strong>
               </span>
 
