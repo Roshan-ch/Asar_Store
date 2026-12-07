@@ -5,7 +5,6 @@ import {
   useGetCartQuery,
   useDeleteCartItemMutation,
   useUpdateCartItemMutation,
-  useCreateOrderMutation,
 } from "../app/apiSlice";
 import { formatCurrency } from "../utils/formatCurrency";
 import Loading from "./Loading";
@@ -35,7 +34,6 @@ export default function Cart({ isOpen, onClose }) {
   // RTK Query mutations
   const [deleteCartItem, { isLoading: isDeleting }] = useDeleteCartItemMutation();
   const [updateCartItem] = useUpdateCartItemMutation();
-  const [createOrder, { isLoading: isPlacingOrder }] = useCreateOrderMutation();
 
   if (!isOpen) return null;
 
@@ -72,17 +70,11 @@ export default function Cart({ isOpen, onClose }) {
     }
   };
 
-  // Handle placing an order from the cart
-  const handleCheckout = async () => {
+  // Navigate to the checkout page
+  const handleCheckout = () => {
     setActionError("");
-    try {
-      await createOrder().unwrap();
-      setQuantities({});
-      onClose();
-      navigate("/orders");
-    } catch (err) {
-      setActionError(getErrorMessage(err, "Failed to place order."));
-    }
+    onClose();
+    navigate("/checkout");
   };
 
   // Calculate cart subtotal dynamically based on current quantities
@@ -245,10 +237,9 @@ export default function Cart({ isOpen, onClose }) {
             <button
               type="button"
               onClick={handleCheckout}
-              disabled={isPlacingOrder}
-              className="w-full py-2.5 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 disabled:opacity-50 transition"
+              className="w-full py-2.5 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 transition"
             >
-              {isPlacingOrder ? "Placing Order..." : "Place Order"}
+              Checkout
             </button>
           </div>
         )}

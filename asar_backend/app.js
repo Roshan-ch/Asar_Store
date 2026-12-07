@@ -23,6 +23,7 @@ const {
   loginSchema,
   cartSchema,
   cartQuantitySchema,
+  orderSchema,
 } = require("./middleware/validate");
 
 const app = express();
@@ -584,8 +585,9 @@ app.delete("/cart/:id", verifyToken, async (req, res, next) => {
 // ==========================================
 
 // POST /orders - Place an order using items in the user's cart
-app.post("/orders", verifyToken, async (req, res, next) => {
+app.post("/orders", verifyToken, validateBody(orderSchema), async (req, res, next) => {
   try {
+    const { fullName, phone, address, city, notes } = req.body;
     const cartItems = await AddToCart.find({ user: req.user.id }).populate("product");
 
     if (!cartItems.length) {
@@ -632,6 +634,14 @@ app.post("/orders", verifyToken, async (req, res, next) => {
       user: req.user.id,
       items: orderItems,
       totalAmount,
+      shippingAddress: {
+        fullName,
+        phone,
+        address,
+        city,
+        notes: notes || "",
+      },
+      paymentMethod: "COD",
       status: "Confirmed",
     });
 

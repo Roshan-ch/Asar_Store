@@ -94,6 +94,35 @@ const cartQuantitySchema = Joi.object({
   }),
 });
 
+// Validation schema for checkout / placing an order
+const orderSchema = Joi.object({
+  fullName: Joi.string().trim().min(2).max(100).required().messages({
+    "string.empty": "Full name is required.",
+    "string.min": "Full name must be at least 2 characters.",
+    "any.required": "Full name is required.",
+  }),
+  phone: Joi.string()
+    .trim()
+    .pattern(/^[0-9+\-\s()]{7,20}$/)
+    .required()
+    .messages({
+      "string.empty": "Phone number is required.",
+      "string.pattern.base": "Please enter a valid phone number.",
+      "any.required": "Phone number is required.",
+    }),
+  address: Joi.string().trim().min(4).max(250).required().messages({
+    "string.empty": "Delivery address is required.",
+    "string.min": "Delivery address must be at least 4 characters.",
+    "any.required": "Delivery address is required.",
+  }),
+  city: Joi.string().trim().min(2).max(100).required().messages({
+    "string.empty": "City is required.",
+    "string.min": "City must be at least 2 characters.",
+    "any.required": "City is required.",
+  }),
+  notes: Joi.string().trim().max(300).allow("", null).optional(),
+});
+
 // Reusable Express middleware factory for validating req.body with Joi
 function validateBody(schema) {
   return (req, res, next) => {
@@ -121,4 +150,5 @@ module.exports = {
   loginSchema,
   cartSchema,
   cartQuantitySchema,
+  orderSchema,
 };

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useGetOrdersQuery } from "../app/apiSlice";
 import { formatCurrency } from "../utils/formatCurrency";
@@ -7,6 +7,9 @@ import ErrorMessage from "../components/ErrorMessage";
 import { getErrorMessage } from "../services/api";
 
 export default function OrdersPage() {
+  const location = useLocation();
+  const orderConfirmed = Boolean(location.state?.orderConfirmed);
+  const confirmedOrderId = location.state?.orderId;
   const { user, isAuthenticated } = useSelector((state) => state.auth);
   const isAdmin = isAuthenticated && user?.role === "admin";
 
@@ -58,6 +61,20 @@ export default function OrdersPage() {
           ← Back to Store
         </Link>
       </div>
+
+      {orderConfirmed && (
+        <div
+          role="status"
+          className="p-4 mb-6 text-sm text-green-800 bg-green-50 border border-green-200 rounded-xl"
+        >
+          <p className="font-semibold">Order confirmed!</p>
+          <p className="text-xs text-green-700 mt-0.5">
+            {confirmedOrderId
+              ? `Order ${confirmedOrderId} has been placed with Cash on Delivery (COD).`
+              : "Your order has been placed with Cash on Delivery (COD)."}
+          </p>
+        </div>
+      )}
 
       {isLoading ? (
         <Loading message="Loading orders..." />
@@ -127,6 +144,39 @@ export default function OrdersPage() {
                     </span>
                   </div>
                 ))}
+              </div>
+
+              {/* Delivery & Payment Details */}
+              <div className="py-3 border-t text-xs text-gray-600 bg-slate-50 rounded-lg px-3 mb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                {order.shippingAddress?.fullName ? (
+                  <div className="space-y-0.5">
+                    <p>
+                      <span className="font-semibold text-gray-700">Deliver to: </span>
+                      {order.shippingAddress.fullName} ({order.shippingAddress.phone})
+                    </p>
+                    <p>
+                      <span className="font-semibold text-gray-700">Address: </span>
+                      {order.shippingAddress.address}, {order.shippingAddress.city}
+                    </p>
+                    {order.shippingAddress.notes && (
+                      <p>
+                        <span className="font-semibold text-gray-700">Note: </span>
+                        {order.shippingAddress.notes}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-gray-400 italic">
+                    No delivery address recorded on this order.
+                  </p>
+                )}
+
+                <div className="sm:text-right shrink-0">
+                  <span className="font-semibold text-gray-700">Payment: </span>
+                  <span className="font-medium text-gray-900">
+                    {order.paymentMethod || "COD"}
+                  </span>
+                </div>
               </div>
 
               {/* Order Total */}

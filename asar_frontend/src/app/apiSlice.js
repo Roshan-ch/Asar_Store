@@ -159,9 +159,10 @@ export const apiSlice = createApi({
       providesTags: ["Order"],
     }),
     createOrder: builder.mutation({
-      query: () => ({
+      query: (checkoutData) => ({
         url: "/orders",
         method: "POST",
+        body: checkoutData,
       }),
       invalidatesTags: ["Order", "Cart", "Product"],
     }),
